@@ -135,8 +135,9 @@
 					<h2 class="text-fg text-sm font-semibold">Browse everything</h2>
 					<p class="text-fg-muted mt-1 text-sm">
 						Start typing above, or open search from anywhere with
-						<kbd class="border-border bg-surface-muted rounded border px-1 py-0.5 text-xs">Ctrl</kbd
-						>
+						<kbd class="border-border bg-surface-muted rounded border px-1 py-0.5 text-xs">
+							Ctrl
+						</kbd>
 						+
 						<kbd class="border-border bg-surface-muted rounded border px-1 py-0.5 text-xs">K</kbd>.
 					</p>

@@ -122,9 +122,9 @@
 				</dt>
 				<dd class="min-w-0 truncate text-right font-medium">
 					{#if recipe.author.url}
-						<a href={recipe.author.url} class="link" target="_blank" rel="noopener noreferrer"
-							>{recipe.author.name}</a
-						>
+						<a href={recipe.author.url} class="link" target="_blank" rel="noopener noreferrer">
+							{recipe.author.name}
+						</a>
 					{:else}
 						<span class="text-fg">{recipe.author.name}</span>
 					{/if}
@@ -140,9 +140,9 @@
 				</dt>
 				<dd class="min-w-0 truncate text-right font-medium">
 					{#if recipe.source?.url}
-						<a href={recipe.source.url} class="link" target="_blank" rel="noopener noreferrer"
-							>{sourceLabel}</a
-						>
+						<a href={recipe.source.url} class="link" target="_blank" rel="noopener noreferrer">
+							{sourceLabel}
+						</a>
 					{:else}
 						<span class="text-fg">{sourceLabel}</span>
 					{/if}
@@ -162,9 +162,9 @@
 							class="inline-flex rounded-full"
 							aria-label="Recipes tagged {tag}"
 						>
-							<Badge class="hover:bg-accent-soft hover:text-accent-soft-fg transition-colors"
-								>{tag}</Badge
-							>
+							<Badge class="hover:bg-accent-soft hover:text-accent-soft-fg transition-colors">
+								{tag}
+							</Badge>
 						</a>
 					{/each}
 				</dd>

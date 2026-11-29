@@ -260,8 +260,9 @@
 						class="hover:bg-surface-muted -ml-1 flex max-w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-left transition-colors"
 					>
 						<span class="text-fg text-xl font-semibold tabular-nums">
-							{checkedCount}<span class="text-fg-muted text-base font-medium">&nbsp;of {total}</span
-							>
+							{checkedCount}<span class="text-fg-muted text-base font-medium">
+								&nbsp;of {total}
+							</span>
 							picked up
 						</span>
 						{#if allDone}
@@ -415,9 +416,9 @@
 											<span class="min-w-0 flex-1">
 												<!-- Inline, so the strike background paints per line box when a
 											     long name wraps. -->
-												<span class="strike {isChecked ? 'struck text-fg-muted' : 'text-fg'}"
-													>{item.displayName}</span
-												>
+												<span class="strike {isChecked ? 'struck text-fg-muted' : 'text-fg'}">
+													{item.displayName}
+												</span>
 											</span>
 
 											{#if item.quantity}

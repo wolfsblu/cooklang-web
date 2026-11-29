@@ -26,8 +26,9 @@
 		<footer
 			class="border-border text-fg-subtle flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-t px-4 py-1.5 text-xs"
 		>
-			<span class="tabular-nums">{countLabel(data.unassigned.length, 'ingredient')} unassigned</span
-			>
+			<span class="tabular-nums">
+				{countLabel(data.unassigned.length, 'ingredient')} unassigned
+			</span>
 		</footer>
 	</div>
 </Page>

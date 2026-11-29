@@ -19,5 +19,7 @@
 </script>
 
 {#each segments as segment, index (index)}{#if segment.match}<mark
-			class="bg-accent-soft text-accent-soft-fg rounded-xs px-0.5">{segment.text}</mark
-		>{:else}{segment.text}{/if}{/each}
+			class="bg-accent-soft text-accent-soft-fg rounded-xs px-0.5"
+		>
+			{segment.text}
+		</mark>{:else}{segment.text}{/if}{/each}

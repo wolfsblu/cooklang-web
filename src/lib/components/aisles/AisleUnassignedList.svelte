@@ -336,8 +336,8 @@
 											.join(', ')}{#if item.recipeCount > item.recipes.length}<span
 												class="text-fg-subtle"
 											>
-												+{item.recipeCount - item.recipes.length} more</span
-											>{/if}
+												+{item.recipeCount - item.recipes.length} more
+											</span>{/if}
 									</span>
 								</span>
 							</label>
