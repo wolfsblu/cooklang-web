@@ -37,10 +37,12 @@
 			>
 				<h3 class="text-fg flex min-w-0 items-center gap-2 text-sm font-semibold">
 					<span class="bg-accent h-4 w-1 shrink-0 rounded-full" aria-hidden="true"></span>
-					<a href={href(category)} class="min-w-0 truncate capitalize hover:underline">{category}</a
-					>
-					<span class="text-fg-muted shrink-0 text-xs font-normal tabular-nums">{group.length}</span
-					>
+					<a href={href(category)} class="min-w-0 truncate capitalize hover:underline">
+						{category}
+					</a>
+					<span class="text-fg-muted shrink-0 text-xs font-normal tabular-nums">
+						{group.length}
+					</span>
 				</h3>
 			</header>
 

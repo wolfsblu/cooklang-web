@@ -77,8 +77,9 @@
 		aria-label="cooklang-web, go to recipes"
 	>
 		<ChefHatIcon class="text-accent size-7 shrink-0" />
-		<span class="text-fg rail-wide:inline hidden text-lg font-semibold tracking-tight">Recipes</span
-		>
+		<span class="text-fg rail-wide:inline hidden text-lg font-semibold tracking-tight">
+			Recipes
+		</span>
 	</a>
 
 	<ul class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-2">
@@ -102,8 +103,9 @@
 					<span class="rail-wide:inline hidden">{link.label}</span>
 
 					{#if link.href === '/shopping' && shoppingCount > 0}
-						<Badge tone="accent" class="rail-wide:inline-flex ml-auto hidden">{shoppingCount}</Badge
-						>
+						<Badge tone="accent" class="rail-wide:inline-flex ml-auto hidden">
+							{shoppingCount}
+						</Badge>
 					{/if}
 				</a>
 

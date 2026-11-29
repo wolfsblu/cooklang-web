@@ -803,9 +803,9 @@
 										use:enhance={handleImport('url')}
 										class="mt-5 space-y-2"
 									>
-										<label for="import-url" class="text-fg block text-sm font-medium"
-											>Recipe URL</label
-										>
+										<label for="import-url" class="text-fg block text-sm font-medium">
+											Recipe URL
+										</label>
 										<div class="flex flex-col gap-2 sm:flex-row">
 											<div class="relative min-w-0 flex-1">
 												<GlobeIcon
@@ -1021,8 +1021,10 @@
 							<span
 								bind:this={titleMeasure}
 								class="invisible absolute top-0 left-0 text-sm font-semibold whitespace-pre"
-								aria-hidden="true">{editedTitle || 'Recipe title'}</span
+								aria-hidden="true"
 							>
+								{editedTitle || 'Recipe title'}
+							</span>
 							<input
 								name="title"
 								class="field h-8 max-w-full min-w-0 py-1 pr-8 pl-2 text-sm font-semibold"

@@ -234,8 +234,9 @@
 								description="Set a “low at” threshold or an expiry date on an item to track it here."
 							>
 								{#snippet actions()}
-									<Button variant="outline" onclick={() => (filter = 'all')}>Show everything</Button
-									>
+									<Button variant="outline" onclick={() => (filter = 'all')}>
+										Show everything
+									</Button>
 								{/snippet}
 							</EmptyState>
 						{:else}

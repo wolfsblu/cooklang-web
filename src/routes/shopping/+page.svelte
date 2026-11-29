@@ -76,8 +76,10 @@
 							These can come from a recipe or from the pantry. A pantry warning usually means stock
 							was not subtracted because its unit does not match the recipe; edit the entry in your <a
 								href="/pantry"
-								class="link">pantry</a
-							> to fix it.
+								class="link"
+							>
+								pantry
+							</a> to fix it.
 						</p>
 					</div>
 				</div>

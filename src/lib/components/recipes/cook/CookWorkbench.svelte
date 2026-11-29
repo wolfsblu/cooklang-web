@@ -480,12 +480,14 @@
 				<span class="hidden sm:inline">Navigate</span>
 				<kbd
 					class="border-border bg-surface-muted text-2xs hidden rounded border px-1.5 py-0.5 font-sans sm:inline"
-					>←</kbd
 				>
+					←
+				</kbd>
 				<kbd
 					class="border-border bg-surface-muted text-2xs hidden rounded border px-1.5 py-0.5 font-sans sm:inline"
-					>→</kbd
 				>
+					→
+				</kbd>
 			</span>
 		</footer>
 	</div>
