@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.2.1](https://github.com/wolfsblu/cooklang-web/compare/v1.2.0...v1.2.1) (2026-11-29)
+
+
+### Dependencies
+
+* **deps-dev:** bump @sveltejs/adapter-node from 6.0.2 to 6.0.5 ([#25](https://github.com/wolfsblu/cooklang-web/issues/25)) ([0120603](https://github.com/wolfsblu/cooklang-web/commit/012060320c860eeec4198a78d71740d2aaadf033))
+* **deps-dev:** bump @testing-library/jest-dom from 7.0.1 to 8.0.0 ([#26](https://github.com/wolfsblu/cooklang-web/issues/26)) ([58b4136](https://github.com/wolfsblu/cooklang-web/commit/58b41361a51b72a0604e48038423c595eb37fe43))
+* **deps-dev:** bump prettier-plugin-svelte from 4.1.1 to 4.2.0 ([#28](https://github.com/wolfsblu/cooklang-web/issues/28)) ([d9b0f89](https://github.com/wolfsblu/cooklang-web/commit/d9b0f8987f72df10b3648e8ab13695643bc12eeb))
+* **deps-dev:** bump vitest from 5.1.0 to 5.1.1 ([#27](https://github.com/wolfsblu/cooklang-web/issues/27)) ([e0bb6f7](https://github.com/wolfsblu/cooklang-web/commit/e0bb6f7b9c9c8d4be48eff063b89b064096c349a))
+
 ## [1.2.0](https://github.com/wolfsblu/cooklang-web/compare/v1.1.0...v1.2.0) (2026-11-19)
 
 
