@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.2.2](https://github.com/wolfsblu/cooklang-web/compare/v1.2.1...v1.2.2) (2026-12-04)
+
+
+### Dependencies
+
+* **deps-dev:** bump @sveltejs/kit from 3.2.0 to 3.4.1 ([#33](https://github.com/wolfsblu/cooklang-web/issues/33)) ([4bd534d](https://github.com/wolfsblu/cooklang-web/commit/4bd534d0bbb6857c2753a9d622779963a87cd6db))
+* **deps-dev:** bump typescript-eslint from 8.72.2 to 8.74.0 ([#32](https://github.com/wolfsblu/cooklang-web/issues/32)) ([ee9705d](https://github.com/wolfsblu/cooklang-web/commit/ee9705d79a84d11fc49fab369342bbd1d63d921e))
+* **deps-dev:** bump vitest from 5.1.1 to 5.1.2 ([#30](https://github.com/wolfsblu/cooklang-web/issues/30)) ([34fdbe6](https://github.com/wolfsblu/cooklang-web/commit/34fdbe699f813c225028da8cf5fd154fef2eb107))
+
 ## [1.2.1](https://github.com/wolfsblu/cooklang-web/compare/v1.2.0...v1.2.1) (2026-11-29)
 
 
