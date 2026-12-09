@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.3.0](https://github.com/wolfsblu/cooklang-web/compare/v1.2.1...v1.3.0) (2026-12-09)
+
+
+### Features
+
+* **cook:** keep timers accurate when the app is backgrounded ([#39](https://github.com/wolfsblu/cooklang-web/issues/39)) ([9c1112c](https://github.com/wolfsblu/cooklang-web/commit/9c1112c6af5c4586638132477858fca6cacbe11b))
+
+
+### Dependencies
+
+* **deps-dev:** bump @sveltejs/kit from 3.2.0 to 3.4.1 ([#33](https://github.com/wolfsblu/cooklang-web/issues/33)) ([4bd534d](https://github.com/wolfsblu/cooklang-web/commit/4bd534d0bbb6857c2753a9d622779963a87cd6db))
+* **deps-dev:** bump eslint from 10.15.0 to 10.16.0 ([#37](https://github.com/wolfsblu/cooklang-web/issues/37)) ([1f9d1df](https://github.com/wolfsblu/cooklang-web/commit/1f9d1df8873acd3813931390c0c714899250aa84))
+* **deps-dev:** bump eslint-config-prettier from 10.1.8 to 10.1.9 ([#36](https://github.com/wolfsblu/cooklang-web/issues/36)) ([2b5edd0](https://github.com/wolfsblu/cooklang-web/commit/2b5edd0b81eb3ab9917741df7570753f8413f832))
+* **deps-dev:** bump globals from 17.14.0 to 17.15.0 ([#35](https://github.com/wolfsblu/cooklang-web/issues/35)) ([8311208](https://github.com/wolfsblu/cooklang-web/commit/831120809cad253d3ff7ca9b85fca428fbbd05af))
+* **deps-dev:** bump typescript-eslint from 8.72.2 to 8.74.0 ([#32](https://github.com/wolfsblu/cooklang-web/issues/32)) ([ee9705d](https://github.com/wolfsblu/cooklang-web/commit/ee9705d79a84d11fc49fab369342bbd1d63d921e))
+* **deps-dev:** bump vite from 8.3.8 to 8.4.1 ([#38](https://github.com/wolfsblu/cooklang-web/issues/38)) ([2989940](https://github.com/wolfsblu/cooklang-web/commit/2989940dfcf54138c36f378002ddc0c6f80881f2))
+* **deps-dev:** bump vitest from 5.1.1 to 5.1.2 ([#30](https://github.com/wolfsblu/cooklang-web/issues/30)) ([34fdbe6](https://github.com/wolfsblu/cooklang-web/commit/34fdbe699f813c225028da8cf5fd154fef2eb107))
+
 ## [1.2.1](https://github.com/wolfsblu/cooklang-web/compare/v1.2.0...v1.2.1) (2026-11-29)
 
 
