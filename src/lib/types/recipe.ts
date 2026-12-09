@@ -115,7 +115,17 @@ export interface ActiveTimer {
 	id: string;
 	name: string;
 	totalSeconds: number;
+	/**
+	 * Snapshot of the remaining time. The authoritative value while a timer is
+	 * running is `endsAt`; this is what a paused timer resumes from.
+	 */
 	remainingSeconds: number;
+	/**
+	 * Wall-clock expiry (`Date.now()` based), or `null` while paused. Counting
+	 * down against a timestamp keeps the timer correct when the browser
+	 * throttles or freezes the page in the background.
+	 */
+	endsAt: number | null;
 	status: 'running' | 'paused';
 	/** 1-based recipe step, or 0 for a timer created by hand. */
 	stepNumber: number;
