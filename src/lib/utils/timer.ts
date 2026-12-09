@@ -26,6 +26,38 @@ export function parseTimerQuantity(quantity: string | null): number {
 	return Math.round(totalSeconds);
 }
 
+export type TimerState = {
+	status: 'running' | 'paused';
+	endsAt: number | null;
+	remainingSeconds: number;
+};
+
+/**
+ * Remaining whole seconds at a given wall-clock time.
+ *
+ * Running timers are derived from their expiry timestamp rather than
+ * decremented, so a tab that was frozen in the background snaps back to the
+ * correct value as soon as it is read again. `ceil` keeps the display at the
+ * full duration for the first tick and at `0` exactly on expiry.
+ */
+export function remainingSecondsAt(timer: TimerState, at: number): number {
+	if (timer.status !== 'running' || timer.endsAt === null) {
+		return Math.max(0, Math.floor(timer.remainingSeconds));
+	}
+
+	return Math.max(0, Math.ceil((timer.endsAt - at) / 1000));
+}
+
+/** A running timer whose expiry timestamp has passed. */
+export function isTimerExpired(timer: TimerState, at: number): boolean {
+	return timer.status === 'running' && timer.endsAt !== null && timer.endsAt <= at;
+}
+
+/** Expiry timestamp for resuming a paused timer. */
+export function resumedEndsAt(remainingSeconds: number, at: number): number {
+	return at + Math.max(0, remainingSeconds) * 1000;
+}
+
 /**
  * Format seconds as human-readable time string
  * Returns "H:MM:SS" for hours, "M:SS" for minutes

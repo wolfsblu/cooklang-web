@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import {
@@ -11,10 +12,17 @@
 		ListOrderedIcon
 	} from '@lucide/svelte';
 	import type { ImageRef, RecipeDisplay, StepDisplay, ActiveTimer } from '#lib/types/recipe.js';
-	import { formatTimeRemaining, parseTimerQuantity } from '#lib/utils/timer.js';
+	import {
+		formatTimeRemaining,
+		isTimerExpired,
+		parseTimerQuantity,
+		remainingSecondsAt,
+		resumedEndsAt
+	} from '#lib/utils/timer.js';
 	import { formatScale } from '#lib/utils/scale.js';
 	import { countLabel, pluralize } from '#lib/utils/pluralize.js';
-	import { playAlertSound } from '#lib/utils/audio.js';
+	import { playAlertSound, unlockAudio } from '#lib/utils/audio.js';
+	import { acquireWakeLock, isWakeLockSupported, releaseWakeLock } from '#lib/utils/wake-lock.js';
 	import Page from '#lib/components/ui/Page.svelte';
 	import RecipeMeta from './RecipeMeta.svelte';
 	import RecipeIngredients from './RecipeIngredients.svelte';
@@ -172,29 +180,185 @@
 	// ids, and they need no step number at all.
 	let customTimerSequence = 0;
 
-	// A single interval for as long as anything is actually counting down. The
-	// effect depends on that boolean rather than on `activeTimers` itself:
-	// replacing the array every tick would otherwise tear the interval down and
-	// rebuild it once a second.
+	// `Date.now()` is not reactive, so the tick writes it here and every display
+	// value is derived from it. Timers themselves store an expiry timestamp, so
+	// a tab that was frozen in the background snaps to the right value instead
+	// of resuming a counter from where it stopped.
+	let now = $state(Date.now());
+	// Expiry is an edge, not a level: this makes the alert fire once even though
+	// the display keeps deriving `0` on every later tick.
+	const alertedTimerIds = new Set<string>();
+
+	const timerStorageKey = $derived(`cooklang:cook-timers:${slug}`);
+	const keepAwakeStorageKey = 'cooklang:keep-awake';
+
+	function readKeepAwakePreference(): boolean {
+		try {
+			return localStorage.getItem(keepAwakeStorageKey) !== '0';
+		} catch {
+			return true;
+		}
+	}
+
+	// Keep the display awake in cook mode so steps and timers stay readable
+	// without touching the phone. The lock is re-requested on visibility change,
+	// because the browser drops it whenever the page is hidden.
+	let keepAwake = $state(true);
+	// Feature detection and the stored preference are read on mount rather than
+	// during SSR, where both are unknowable and would mismatch the hydrated DOM.
+	let wakeLockSupported = $state(false);
+	const wantWakeLock = $derived(cookMode && keepAwake);
+
+	onMount(() => {
+		wakeLockSupported = isWakeLockSupported();
+		keepAwake = readKeepAwakePreference();
+	});
+
+	function restoreTimer(value: unknown): ActiveTimer | null {
+		if (!value || typeof value !== 'object') return null;
+
+		const timer = value as Record<string, unknown>;
+		const status = timer.status;
+		if (status !== 'running' && status !== 'paused') return null;
+		if (typeof timer.id !== 'string' || timer.id.length === 0) return null;
+		if (
+			typeof timer.totalSeconds !== 'number' ||
+			!Number.isFinite(timer.totalSeconds) ||
+			timer.totalSeconds <= 0
+		) {
+			return null;
+		}
+
+		const totalSeconds = Math.round(timer.totalSeconds);
+		const storedRemaining =
+			typeof timer.remainingSeconds === 'number' && Number.isFinite(timer.remainingSeconds)
+				? timer.remainingSeconds
+				: totalSeconds;
+		const remainingSeconds = Math.min(totalSeconds, Math.max(0, storedRemaining));
+
+		const endsAt =
+			status === 'running'
+				? typeof timer.endsAt === 'number' && Number.isFinite(timer.endsAt)
+					? timer.endsAt
+					: Date.now() + remainingSeconds * 1000
+				: null;
+
+		return {
+			id: timer.id,
+			name: typeof timer.name === 'string' && timer.name.trim() ? timer.name : 'Timer',
+			totalSeconds,
+			remainingSeconds,
+			endsAt,
+			status,
+			stepNumber:
+				typeof timer.stepNumber === 'number' && Number.isFinite(timer.stepNumber)
+					? timer.stepNumber
+					: 0
+		};
+	}
+
+	// Timers live only in cook mode, so they are restored there rather than on
+	// every visit. Refreshing mid-roast is the common case.
+	let timersRestored = $state(false);
+
+	$effect(() => {
+		if (timersRestored || !cookMode) return;
+		timersRestored = true;
+
+		try {
+			const raw = localStorage.getItem(timerStorageKey);
+			if (!raw) return;
+
+			const stored: unknown = JSON.parse(raw);
+			if (!Array.isArray(stored)) return;
+
+			const restored = stored
+				.map(restoreTimer)
+				.filter((timer): timer is ActiveTimer => timer !== null);
+			if (restored.length === 0) return;
+
+			const at = Date.now();
+			for (const timer of restored) {
+				// Timers that expired while the page was closed were already
+				// missed; show them as done without beeping on load.
+				if (isTimerExpired(timer, at)) alertedTimerIds.add(timer.id);
+
+				const custom = /^custom-(\d+)$/.exec(timer.id);
+				if (custom) customTimerSequence = Math.max(customTimerSequence, Number(custom[1]));
+			}
+
+			activeTimers = restored;
+			now = at;
+			showTimersPanel = true;
+			timersExpanded = true;
+		} catch {
+			// Corrupt or unavailable storage must never break cook mode.
+		}
+	});
+
+	$effect(() => {
+		if (!timersRestored) return;
+
+		try {
+			if (activeTimers.length === 0) {
+				localStorage.removeItem(timerStorageKey);
+			} else {
+				localStorage.setItem(timerStorageKey, JSON.stringify(activeTimers));
+			}
+		} catch {
+			// Private mode or a full quota; timers keep working in memory.
+		}
+	});
+
+	function vibrate(): void {
+		try {
+			navigator.vibrate?.([200, 100, 200, 100, 200]);
+		} catch {
+			// Vibration is unsupported or blocked; the beep still fires.
+		}
+	}
+
+	function syncTimerDisplay(): void {
+		const at = Date.now();
+		now = at;
+
+		const expired = activeTimers.filter(
+			(timer) => isTimerExpired(timer, at) && !alertedTimerIds.has(timer.id)
+		);
+		if (expired.length === 0) return;
+
+		for (const timer of expired) alertedTimerIds.add(timer.id);
+		if (audioEnabled) playAlertSound();
+		vibrate();
+	}
+
+	const displayTimers = $derived(
+		activeTimers.map((timer) => ({ ...timer, remainingSeconds: remainingSecondsAt(timer, now) }))
+	);
+
+	// A single interval for as long as something is actually counting down. It
+	// depends on `now` rather than on `remainingSeconds`, so it stops once the
+	// last deadline passes instead of ticking at a frozen `0:00` forever.
 	const anyTimerRunning = $derived(
-		activeTimers.some((timer) => timer.status === 'running' && timer.remainingSeconds > 0)
+		activeTimers.some((timer) => timer.status === 'running' && !isTimerExpired(timer, now))
 	);
 
 	$effect(() => {
 		if (!anyTimerRunning) return;
 
-		const interval = setInterval(() => {
-			let shouldAlert = false;
-			activeTimers = activeTimers.map((timer) => {
-				if (timer.status !== 'running' || timer.remainingSeconds <= 0) return timer;
-				const newRemaining = timer.remainingSeconds - 1;
-				if (newRemaining === 0) shouldAlert = true;
-				return { ...timer, remainingSeconds: newRemaining };
-			});
-			if (shouldAlert && audioEnabled) playAlertSound();
-		}, 1000);
+		// Snap immediately: a restored page, or a tab returning from the
+		// background, must not wait for the first interval to be correct.
+		syncTimerDisplay();
 
+		const interval = setInterval(syncTimerDisplay, 1000);
 		return () => clearInterval(interval);
+	});
+
+	$effect(() => {
+		if (!wakeLockSupported || !wantWakeLock) return;
+
+		void acquireWakeLock();
+		return () => void releaseWakeLock();
 	});
 
 	// Flatten steps for index calculation
@@ -295,6 +459,12 @@
 		// Don't add duplicate timers
 		if (activeTimers.some((t) => t.id === id)) return;
 
+		// Starting a timer is a user gesture, so it is the place to make the
+		// alert audible later: mobile browsers keep audio suspended until then.
+		unlockAudio();
+		const at = Date.now();
+		alertedTimerIds.delete(id);
+
 		activeTimers = [
 			...activeTimers,
 			{
@@ -302,6 +472,7 @@
 				name: name || `Timer (${quantity})`,
 				totalSeconds,
 				remainingSeconds: totalSeconds,
+				endsAt: at + totalSeconds * 1000,
 				status: 'running',
 				stepNumber
 			}
@@ -317,7 +488,15 @@
 	function addCustomTimer(name: string, totalSeconds: number) {
 		if (totalSeconds <= 0) return;
 
-		const id = `custom-${++customTimerSequence}`;
+		unlockAudio();
+		let id = `custom-${++customTimerSequence}`;
+		// A restored timer from an earlier visit may already own this id.
+		while (activeTimers.some((timer) => timer.id === id)) {
+			id = `custom-${++customTimerSequence}`;
+		}
+
+		alertedTimerIds.delete(id);
+		const at = Date.now();
 
 		activeTimers = [
 			...activeTimers,
@@ -326,6 +505,7 @@
 				name: name || `Timer ${formatTimeRemaining(totalSeconds)}`,
 				totalSeconds,
 				remainingSeconds: totalSeconds,
+				endsAt: at + totalSeconds * 1000,
 				status: 'running',
 				// 0 means this timer was created by hand, not read from a step.
 				stepNumber: 0
@@ -337,21 +517,56 @@
 	}
 
 	function pauseTimer(id: string) {
-		activeTimers = activeTimers.map((t) => (t.id === id ? { ...t, status: 'paused' as const } : t));
-	}
+		const at = Date.now();
 
-	function resumeTimer(id: string) {
-		activeTimers = activeTimers.map((t) =>
-			t.id === id ? { ...t, status: 'running' as const } : t
+		activeTimers = activeTimers.map((timer) =>
+			timer.id === id
+				? {
+						...timer,
+						status: 'paused' as const,
+						remainingSeconds: remainingSecondsAt(timer, at),
+						endsAt: null
+					}
+				: timer
 		);
 	}
 
+	function resumeTimer(id: string) {
+		const at = Date.now();
+
+		activeTimers = activeTimers.map((timer) =>
+			timer.id === id
+				? {
+						...timer,
+						status: 'running' as const,
+						endsAt: resumedEndsAt(timer.remainingSeconds, at)
+					}
+				: timer
+		);
+
+		// A resumed timer that had already finished may ring again.
+		alertedTimerIds.delete(id);
+	}
+
 	function cancelTimer(id: string) {
+		alertedTimerIds.delete(id);
 		activeTimers = activeTimers.filter((t) => t.id !== id);
 	}
 
 	function toggleAudio() {
+		// Turning sound back on is a gesture, so use it to unlock playback too.
+		if (!audioEnabled) unlockAudio();
 		audioEnabled = !audioEnabled;
+	}
+
+	function toggleKeepAwake() {
+		keepAwake = !keepAwake;
+
+		try {
+			localStorage.setItem(keepAwakeStorageKey, keepAwake ? '1' : '0');
+		} catch {
+			// Preference just will not survive a reload.
+		}
 	}
 
 	function toggleTimersPanel() {
@@ -392,9 +607,32 @@
 			}
 		}
 	}
+
+	/**
+	 * The tab may have been frozen or discarded while a timer was counting.
+	 * Snap every display to the clock and alert for anything that expired in
+	 * the background. The wake lock is re-requested here because the browser
+	 * releases it whenever the page is hidden.
+	 */
+	function handleVisibilityChange() {
+		if (document.visibilityState !== 'visible') return;
+
+		if (wakeLockSupported && wantWakeLock) void acquireWakeLock();
+		syncTimerDisplay();
+	}
+
+	/** Restoring from the back/forward cache is the same situation as unfreezing. */
+	function handlePageShow() {
+		if (wakeLockSupported && wantWakeLock) void acquireWakeLock();
+		syncTimerDisplay();
+	}
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
+<svelte:window
+	onkeydown={handleKeydown}
+	onvisibilitychange={handleVisibilityChange}
+	onpageshow={handlePageShow}
+/>
 
 <!-- The workspace title bar renders this in the document view. Cook mode has
      its own title bar with cook-only actions. -->
@@ -457,8 +695,10 @@
 		activeIngredientIndices={currentStepIngredientIndices}
 		activeCookwareIndices={currentStepCookwareIndices}
 		{activeTimerIndices}
-		timers={activeTimers}
+		timers={displayTimers}
 		{audioEnabled}
+		{keepAwake}
+		{wakeLockSupported}
 		timersPanelOpen={showTimersPanel}
 		{timersExpanded}
 		onhoverIngredient={(i) => (hoveredIngredientIndex = i)}
@@ -471,6 +711,7 @@
 		onexit={toggleCookMode}
 		ontoggletimers={toggleTimersPanel}
 		ontoggleaudio={toggleAudio}
+		ontogglewake={toggleKeepAwake}
 		ontoggleexpanded={toggleTimersExpanded}
 		onaddtimer={addCustomTimer}
 		onpause={pauseTimer}

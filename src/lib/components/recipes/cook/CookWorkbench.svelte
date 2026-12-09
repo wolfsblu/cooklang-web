@@ -6,6 +6,8 @@
 		ChevronUpIcon,
 		CookingPotIcon,
 		ListOrderedIcon,
+		SunDimIcon,
+		SunIcon,
 		TimerIcon,
 		Volume2Icon,
 		VolumeXIcon,
@@ -50,6 +52,9 @@
 		activeTimerIndices: Set<number>;
 		timers: ActiveTimer[];
 		audioEnabled: boolean;
+		/** Screen Wake Lock state, mirrored from the recipe view. */
+		keepAwake: boolean;
+		wakeLockSupported: boolean;
 		timersPanelOpen: boolean;
 		timersExpanded: boolean;
 		onhoverIngredient: (index: number | null) => void;
@@ -62,6 +67,7 @@
 		onexit: () => void;
 		ontoggletimers: () => void;
 		ontoggleaudio: () => void;
+		ontogglewake: () => void;
 		ontoggleexpanded: () => void;
 		onaddtimer: (name: string, totalSeconds: number) => void;
 		onpause: (id: string) => void;
@@ -87,6 +93,8 @@
 		activeTimerIndices,
 		timers,
 		audioEnabled,
+		keepAwake,
+		wakeLockSupported,
 		timersPanelOpen,
 		timersExpanded,
 		onhoverIngredient,
@@ -99,6 +107,7 @@
 		onexit,
 		ontoggletimers,
 		ontoggleaudio,
+		ontogglewake,
 		ontoggleexpanded,
 		onaddtimer,
 		onpause,
@@ -264,6 +273,21 @@
 						</span>
 					{/if}
 				</span>
+
+				{#if wakeLockSupported}
+					<IconButton
+						label="Keep screen awake"
+						aria-pressed={keepAwake}
+						variant={keepAwake ? 'soft' : 'ghost'}
+						onclick={ontogglewake}
+					>
+						{#if keepAwake}
+							<SunIcon class="size-4" />
+						{:else}
+							<SunDimIcon class="size-4" />
+						{/if}
+					</IconButton>
+				{/if}
 
 				<IconButton
 					label={audioEnabled ? 'Mute timer alerts' : 'Unmute timer alerts'}
@@ -474,6 +498,14 @@
 			{/if}
 
 			<span class="tabular-nums">{countLabel(timers.length, 'timer')}</span>
+
+			{#if wakeLockSupported && keepAwake}
+				<span class="text-border" aria-hidden="true">·</span>
+				<span class="flex items-center gap-1">
+					<SunIcon class="size-3" />
+					Screen stays on
+				</span>
+			{/if}
 
 			<span class="ml-auto flex shrink-0 items-center gap-1.5">
 				<span class="sm:hidden">Swipe to navigate</span>
