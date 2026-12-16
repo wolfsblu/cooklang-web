@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.4.0](https://github.com/wolfsblu/cooklang-web/compare/v1.3.0...v1.4.0) (2026-12-16)
+
+
+### Features
+
+* add custom shopping list items ([#45](https://github.com/wolfsblu/cooklang-web/issues/45)) ([2e43f71](https://github.com/wolfsblu/cooklang-web/commit/2e43f71be4eb3b019f30ae3cb8536f31c3ef3bf7))
+* delete recipes from the detail page ([#44](https://github.com/wolfsblu/cooklang-web/issues/44)) ([e05e0fc](https://github.com/wolfsblu/cooklang-web/commit/e05e0fc9baf1e30fb6de9fe9b5b27a6dbee8cd49))
+* sort recipes by creation date ([#46](https://github.com/wolfsblu/cooklang-web/issues/46)) ([4863372](https://github.com/wolfsblu/cooklang-web/commit/4863372efd6c3d11488621b76f9af6a24f19c7f9))
+
+
+### Dependencies
+
+* **deps-dev:** bump @codemirror/search from 6.7.2 to 6.7.3 ([#42](https://github.com/wolfsblu/cooklang-web/issues/42)) ([bc98a8c](https://github.com/wolfsblu/cooklang-web/commit/bc98a8c262997eae4f1d3e8f64abbae048ca44ec))
+* **deps-dev:** bump @lucide/svelte from 1.73.0 to 1.89.0 ([#43](https://github.com/wolfsblu/cooklang-web/issues/43)) ([bb8a463](https://github.com/wolfsblu/cooklang-web/commit/bb8a4634db483da47df523e31b18facd506c7cfc))
+* **deps-dev:** bump @types/node from 26.6.6 to 26.6.12 ([#41](https://github.com/wolfsblu/cooklang-web/issues/41)) ([e6153d1](https://github.com/wolfsblu/cooklang-web/commit/e6153d135935035be737bb5d56ec570ef4813ef4))
+* **deps-dev:** bump bits-ui from 2.21.0 to 2.24.0 ([#40](https://github.com/wolfsblu/cooklang-web/issues/40)) ([f01eae9](https://github.com/wolfsblu/cooklang-web/commit/f01eae95c278af97710822b4a9ede93ff5e1928e))
+
 ## [1.3.0](https://github.com/wolfsblu/cooklang-web/compare/v1.2.1...v1.3.0) (2026-12-09)
 
 
