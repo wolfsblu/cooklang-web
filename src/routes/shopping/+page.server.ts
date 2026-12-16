@@ -1,24 +1,50 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
+import { categoryOrder } from '#lib/server/aisle/format.js';
 import { readAisle } from '#lib/server/aisle/store.js';
+import { getIndex } from '#lib/server/recipes/index.js';
+import { buildItemSuggestions, mergeCustomItems } from '#lib/server/shopping/custom.js';
 import { getShoppingList } from '#lib/server/shopping/generate.js';
 import {
+	addCustomItem,
 	clearSelections,
+	readCustomItems,
+	removeCustomItem,
 	removeSelection,
 	resolveSelections,
 	upsertSelection
 } from '#lib/server/shopping/store.js';
 
 export const load: PageServerLoad = async () => {
-	const selections = await resolveSelections();
+	const [selections, customItems, aisle, index] = await Promise.all([
+		resolveSelections(),
+		readCustomItems(),
+		readAisle(),
+		getIndex()
+	]);
 	const { list, error, cliMissing, warnings } = await getShoppingList(selections);
 
-	// The aisles are only needed to populate the picker on anything that landed
-	// in "other". Reading them is a cached parse of a file the list generation
-	// has already stat'd.
-	const { categories } = await readAisle();
+	// Hand-added items are merged after generation and categorised against the
+	// aisle config, so they still appear when no recipes are selected or the
+	// CLI is unavailable.
+	const mergedList = mergeCustomItems(
+		list,
+		customItems,
+		selections.length,
+		aisle,
+		categoryOrder(aisle)
+	);
 
-	return { selections, list, error, cliMissing, warnings, aisleCategories: categories };
+	return {
+		selections,
+		customItems,
+		list: mergedList,
+		error,
+		cliMissing,
+		warnings,
+		aisleCategories: aisle.categories,
+		itemSuggestions: buildItemSuggestions(index.allIngredients, aisle)
+	};
 };
 
 function readSlug(data: FormData): string | null {
@@ -30,6 +56,15 @@ function readScale(data: FormData): number {
 	const scale = Number(data.get('scale'));
 	return Number.isFinite(scale) && scale > 0 ? scale : 1;
 }
+
+function readText(data: FormData, key: string): string | null {
+	const value = data.get(key);
+	if (typeof value !== 'string') return null;
+	const trimmed = value.trim();
+	return trimmed.length > 0 ? trimmed : null;
+}
+
+const MAX_CUSTOM_ITEM_TEXT = 120;
 
 /**
  * Form actions rather than a client store.
@@ -71,6 +106,32 @@ export const actions: Actions = {
 		if (!slug) return fail(400, { message: 'Missing recipe' });
 
 		await removeSelection(slug);
+		return { success: true };
+	},
+
+	addItem: async ({ request }) => {
+		const data = await request.formData();
+		const name = readText(data, 'name');
+		const quantity = readText(data, 'quantity');
+
+		if (!name) return fail(400, { message: 'Enter an item name' });
+		if (name.length > MAX_CUSTOM_ITEM_TEXT) {
+			return fail(400, { message: 'That item name is too long' });
+		}
+		if (quantity && quantity.length > MAX_CUSTOM_ITEM_TEXT) {
+			return fail(400, { message: 'That quantity is too long' });
+		}
+
+		await addCustomItem(name, quantity);
+		return { success: true };
+	},
+
+	removeItem: async ({ request }) => {
+		const data = await request.formData();
+		const id = readText(data, 'id');
+		if (!id) return fail(400, { message: 'Missing item' });
+
+		await removeCustomItem(id);
 		return { success: true };
 	},
 

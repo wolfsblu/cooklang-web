@@ -1,19 +1,24 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import {
 		CheckCheckIcon,
 		CheckIcon,
 		ListChecksIcon,
 		MinusIcon,
-		RotateCcwIcon
+		RotateCcwIcon,
+		XIcon
 	} from '@lucide/svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import {
 		UNCATEGORIZED,
+		type ShoppingItemSuggestion,
 		type ShoppingListCategory,
 		type ShoppingListDisplay
 	} from '#lib/types/shopping-list.js';
 	import { CELEBRATION_CONFETTI, COMPACT_CONFETTI } from '#lib/components/ui/confetti.js';
+	import AddCustomItemForm from './AddCustomItemForm.svelte';
 	import ConfettiBurst from '#lib/components/ui/ConfettiBurst.svelte';
+	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import ProgressRing from '#lib/components/ui/ProgressRing.svelte';
 	import ShoppingAislePicker from './ShoppingAislePicker.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
@@ -25,6 +30,8 @@
 		loading?: boolean;
 		/** Aisles offered for anything the config could not place. */
 		aisleCategories?: string[];
+		/** Existing ingredient names offered by the custom-item form. */
+		itemSuggestions?: ShoppingItemSuggestion[];
 		returnTo?: string;
 	}
 
@@ -32,6 +39,7 @@
 		shoppingList,
 		loading = false,
 		aisleCategories = [],
+		itemSuggestions = [],
 		returnTo = '/shopping'
 	}: Props = $props();
 
@@ -54,17 +62,33 @@
 	 */
 	const listSignature = $derived(
 		shoppingList?.categories
-			.map((category) => `${category.name}:${category.items.map((item) => item.name).join(',')}`)
+			.map((category) => `${category.name}:${category.items.map((item) => item.id).join(',')}`)
 			.join('|') ?? ''
 	);
 
 	const allKeys = $derived(
 		new Set(
 			shoppingList?.categories.flatMap((category) =>
-				category.items.map((item) => `${category.name}/${item.name}`)
+				category.items.map((item) => `${category.name}/${item.id}`)
 			) ?? []
 		)
 	);
+
+	/**
+	 * Cap the column count to the number of aisles actually present.
+	 *
+	 * CSS multi-column layouts still divide the available width into the full
+	 * responsive column count even when there is only one tile, which left a
+	 * single aisle squeezed into a third or quarter of the pane.
+	 */
+	const categoryColumns = $derived.by(() => {
+		const count = shoppingList?.categories.length ?? 0;
+		if (count <= 1) return 'columns-1';
+		if (count === 2) return 'columns-1 @2xl:columns-2';
+		if (count === 3) return 'columns-1 @2xl:columns-2 @5xl:columns-3';
+		if (count === 4) return 'columns-1 @2xl:columns-2 @5xl:columns-3 @7xl:columns-4';
+		return 'columns-1 @2xl:columns-2 @5xl:columns-3 @7xl:columns-4 @min-[100rem]:columns-5';
+	});
 
 	const total = $derived(shoppingList?.totalItems ?? 0);
 	const checkedCount = $derived([...checked].filter((key) => allKeys.has(key)).length);
@@ -150,7 +174,7 @@
 	function doneIn(category: ShoppingListCategory): number {
 		let count = 0;
 		for (const item of category.items) {
-			if (checked.has(`${category.name}/${item.name}`)) count++;
+			if (checked.has(`${category.name}/${item.id}`)) count++;
 		}
 		return count;
 	}
@@ -184,7 +208,7 @@
 		const complete = doneIn(category) === category.items.length;
 
 		for (const item of category.items) {
-			const key = `${category.name}/${item.name}`;
+			const key = `${category.name}/${item.id}`;
 			if (complete) checked.delete(key);
 			else checked.add(key);
 		}
@@ -217,8 +241,12 @@
 		<EmptyState
 			icon={ListChecksIcon}
 			title="Nothing to buy yet"
-			description="Add recipes to generate a shopping list."
-		/>
+			description="Add recipes to generate a shopping list, or add a custom item."
+		>
+			{#snippet actions()}
+				<AddCustomItemForm class="max-w-md" suggestions={itemSuggestions} />
+			{/snippet}
+		</EmptyState>
 	</div>
 {:else}
 	<div class="flex h-full min-h-0 flex-col">
@@ -274,23 +302,13 @@
 					<p class="text-fg-muted text-sm" aria-live="polite">{message}</p>
 				</div>
 			</div>
-
-			<div
-				class="bg-surface-muted mt-4 h-2 overflow-hidden rounded-full"
-				role="progressbar"
-				aria-label="Items picked up"
-				aria-valuenow={percent}
-				aria-valuemin={0}
-				aria-valuemax={100}
-			>
-				<div
-					class="h-full rounded-full transition-all duration-500 ease-out {allDone
-						? 'bg-ok'
-						: 'bg-accent'}"
-					style="width: {progress * 100}%"
-				></div>
-			</div>
 		</section>
+
+		<!-- Docked directly above the scrolling list so adding an item stays
+		     available while the aisles move underneath. -->
+		<div class="border-border bg-surface-muted/30 shrink-0 border-y">
+			<AddCustomItemForm docked suggestions={itemSuggestions} />
+		</div>
 
 		<!--
 			Aisles are tiles, not headings in one long list: it gives each group a
@@ -301,7 +319,7 @@
 		<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
 			<div class="@container flex min-h-full flex-col">
 				<div
-					class="flex-1 columns-1 [column-gap:0] [column-rule:1px_solid_var(--color-border)] @2xl:columns-2 @5xl:columns-3 @7xl:columns-4 @min-[100rem]:columns-5"
+					class="flex-1 {categoryColumns} [column-gap:0] [column-rule:1px_solid_var(--color-border)]"
 				>
 					{#each shoppingList.categories as category (category.name)}
 						{@const done = doneIn(category)}
@@ -310,7 +328,7 @@
 						<!-- A placeable aisle carries a select and a button under every row,
 					     which needs the width of a whole column. -->
 						<section
-							class="border-border break-inside-avoid border-t {placeable
+							class="border-border break-inside-avoid border-t first:border-t-0 {placeable
 								? '[column-span:all]'
 								: ''}"
 							class:aisle-complete={celebrating === category.name}
@@ -376,8 +394,8 @@
 							</div>
 
 							<ul class="space-y-0.5 p-2">
-								{#each category.items as item (item.name)}
-									{@const key = `${category.name}/${item.name}`}
+								{#each category.items as item (item.id)}
+									{@const key = `${category.name}/${item.id}`}
 									{@const isChecked = checked.has(key)}
 									<li
 										class="flex flex-wrap items-center gap-x-2 rounded-sm transition-colors duration-200 {isChecked
@@ -429,6 +447,20 @@
 												</span>
 											{/if}
 										</label>
+
+										{#if item.customId}
+											<form method="POST" action="?/removeItem" use:enhance class="shrink-0 pr-1">
+												<input type="hidden" name="id" value={item.customId} />
+												<IconButton
+													type="submit"
+													size="sm"
+													label="Remove {item.displayName} from the list"
+													class="hover:text-danger-soft-fg"
+												>
+													<XIcon class="size-3.5" />
+												</IconButton>
+											</form>
+										{/if}
 
 										{#if placeable}
 											<div class="w-full px-2 pb-2">
