@@ -19,6 +19,7 @@ import {
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { config } from '../config.js';
+import { createdAtFromStat, resolveRecipeDates } from './dates.js';
 import { assignSlugs } from './slug.js';
 
 /** Image extensions probed for recipe artwork, in preference order. */
@@ -58,6 +59,8 @@ export interface RecipeEntry {
 	stepImages: Record<number, RecipeImage>;
 
 	mtimeMs: number;
+	/** When the recipe was first added, kept stable across edits. */
+	createdAtMs: number;
 	size: number;
 
 	/**
@@ -386,6 +389,7 @@ async function buildIndex(): Promise<RecipeIndex> {
 		);
 	}
 
+	const creationCandidates = new Map<string, number>();
 	const entries = await mapLimit(walked.recipes, STAT_CONCURRENCY, async (relPath) => {
 		const absPath = path.join(root, relPath);
 
@@ -400,6 +404,8 @@ async function buildIndex(): Promise<RecipeIndex> {
 		// Rounded because mtimeMs is fractional on some filesystems and this
 		// value ends up in image URLs as a cache buster.
 		const mtimeMs = Math.round(stat.mtimeMs);
+		const filesystemCreatedAtMs = createdAtFromStat(stat);
+		creationCandidates.set(relPath, filesystemCreatedAtMs);
 
 		// Re-read and re-parse only when the file actually changed.
 		let cached = fileCache.get(relPath);
@@ -428,11 +434,16 @@ async function buildIndex(): Promise<RecipeIndex> {
 			image: imageBucket?.main ?? null,
 			stepImages: imageBucket?.steps ?? {},
 			mtimeMs,
+			createdAtMs: filesystemCreatedAtMs,
 			size: stat.size
 		} satisfies RecipeEntry;
 	});
 
 	const live = entries.filter((entry) => entry !== null);
+	const creationDates = await resolveRecipeDates(creationCandidates);
+	for (const entry of live) {
+		entry.createdAtMs = creationDates.get(entry.relPath) ?? entry.createdAtMs;
+	}
 
 	// Drop cache entries for files that no longer exist, so the map cannot grow
 	// without bound across renames.

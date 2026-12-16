@@ -27,3 +27,5 @@ recipes/.shopping-list.json
 recipes/.shopping-list.json.*
 recipes/.meal-plan.json
 recipes/.meal-plan.json.*
+recipes/.recipe-dates.json
+recipes/.recipe-dates.json.*

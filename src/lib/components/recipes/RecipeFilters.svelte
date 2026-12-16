@@ -40,7 +40,8 @@
 	const SORT_OPTIONS = [
 		{ value: 'name', label: 'Name' },
 		{ value: 'time', label: 'Time' },
-		{ value: 'servings', label: 'Servings' }
+		{ value: 'servings', label: 'Servings' },
+		{ value: 'created', label: 'Date created' }
 	];
 
 	let sortField = $state(page.url.searchParams.get('sort') || 'name');
@@ -57,6 +58,14 @@
 
 	function updateUrl() {
 		goto(buildSortUrl(page.url.searchParams, sortField, sortOrder), { reset: false });
+	}
+
+	function changeSortField(value: string) {
+		const wasCreated = page.url.searchParams.get('sort') === 'created';
+		sortField = value;
+		// Newest first is the useful default when switching to creation date.
+		if (value === 'created' && !wasCreated) sortOrder = 'desc';
+		updateUrl();
 	}
 
 	function toggleSortOrder() {
@@ -104,8 +113,8 @@
 		bind:value={sortField}
 		options={SORT_OPTIONS}
 		label="Sort by"
-		class="h-8 w-28 py-1 text-xs"
-		onchange={updateUrl}
+		class="h-8 w-32 py-1 text-xs"
+		onchange={changeSortField}
 	/>
 
 	<IconButton

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { applyFilters, type FilterState, type FilterableRecipe } from './recipe-filters';
+import {
+	applyFilters,
+	sortRecipes,
+	type FilterState,
+	type FilterableRecipe
+} from './recipe-filters';
 
 const NO_FILTERS: FilterState = {
 	tags: [],
@@ -55,5 +60,36 @@ describe('applyFilters with ingredients', () => {
 		};
 
 		expect(applyFilters([card], { ...NO_FILTERS, ingredients: ['salt'] })).toEqual([]);
+	});
+});
+
+describe('sortRecipes by creation date', () => {
+	const dated = [
+		recipe([], { title: 'Middle', createdAtMs: 2000 }),
+		recipe([], { title: 'Oldest', createdAtMs: 1000 }),
+		recipe([], { title: 'Newest', createdAtMs: 3000 })
+	];
+
+	it('sorts newest or oldest first', () => {
+		expect(sortRecipes(dated, 'created', 'desc').map((entry) => entry.title)).toEqual([
+			'Newest',
+			'Middle',
+			'Oldest'
+		]);
+		expect(sortRecipes(dated, 'created', 'asc').map((entry) => entry.title)).toEqual([
+			'Oldest',
+			'Middle',
+			'Newest'
+		]);
+	});
+
+	it('breaks ties by title and leaves the input untouched', () => {
+		const tied = [
+			recipe([], { title: 'B', createdAtMs: 1000 }),
+			recipe([], { title: 'A', createdAtMs: 1000 })
+		];
+
+		expect(sortRecipes(tied, 'created', 'asc').map((entry) => entry.title)).toEqual(['A', 'B']);
+		expect(tied.map((entry) => entry.title)).toEqual(['B', 'A']);
 	});
 });
