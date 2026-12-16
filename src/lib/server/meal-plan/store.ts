@@ -270,6 +270,25 @@ export async function removeEntry(day: string, index: number): Promise<boolean> 
 	});
 }
 
+/** Remove a recipe from every day in the plan, used when it is deleted. */
+export async function removeRecipeFromPlan(slug: string): Promise<void> {
+	await withLock(async () => {
+		const plan = await readFile();
+		let changed = false;
+
+		for (const [date, entries] of Object.entries(plan.days)) {
+			const remaining = entries.filter((entry) => entry.slug !== slug);
+			if (remaining.length === entries.length) continue;
+
+			changed = true;
+			if (remaining.length > 0) plan.days[date] = remaining;
+			else delete plan.days[date];
+		}
+
+		if (changed) await writeFile(plan);
+	});
+}
+
 /** Remove every dish from one day. */
 export async function clearDay(day: string): Promise<boolean> {
 	if (!parseISODate(day)) return false;

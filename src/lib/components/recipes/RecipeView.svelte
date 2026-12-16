@@ -637,7 +637,14 @@
 <!-- The workspace title bar renders this in the document view. Cook mode has
      its own title bar with cook-only actions. -->
 {#snippet actionBar()}
-	<RecipeActionBar {slug} {scale} {inShoppingList} {listedScale} onstartcooking={toggleCookMode} />
+	<RecipeActionBar
+		{slug}
+		{scale}
+		title={recipe.title ?? 'Untitled Recipe'}
+		{inShoppingList}
+		{listedScale}
+		onstartcooking={toggleCookMode}
+	/>
 {/snippet}
 
 {#snippet recipePanes(tags: boolean)}
