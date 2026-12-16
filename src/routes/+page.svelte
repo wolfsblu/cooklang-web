@@ -23,7 +23,8 @@
 	const SORT_LABELS: Record<string, string> = {
 		name: 'Name',
 		time: 'Time',
-		servings: 'Servings'
+		servings: 'Servings',
+		created: 'Date created'
 	};
 
 	// Filtering, sorting and paging all happen in the load function; the params

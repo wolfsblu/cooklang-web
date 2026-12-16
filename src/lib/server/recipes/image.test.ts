@@ -39,6 +39,7 @@ const entry = (): RecipeEntry =>
 		image: null,
 		stepImages: {},
 		mtimeMs: 0,
+		createdAtMs: 0,
 		size: 0,
 		ingredientNames: [],
 		cookwareNames: [],

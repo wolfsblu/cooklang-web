@@ -17,6 +17,8 @@ export interface FilterableRecipe {
 	course: string | null;
 	servings: number | null;
 	timeMinutes: number | null;
+	/** Creation timestamp; only index entries carry it. */
+	createdAtMs?: number;
 	/**
 	 * Listed ingredient names. Only index entries carry these; the projected
 	 * card models leave the field out, since the grid does not render it.
@@ -32,7 +34,7 @@ export interface FilterState {
 	servingsRange: { min: number; max: number };
 }
 
-export type SortField = 'name' | 'time' | 'servings';
+export type SortField = 'name' | 'time' | 'servings' | 'created';
 export type SortOrder = 'asc' | 'desc';
 
 /** Total time in minutes; recipes without one sort as zero. */
@@ -43,6 +45,11 @@ export function getRecipeTime(recipe: FilterableRecipe): number {
 /** Servings count; recipes without one sort as zero. */
 export function getRecipeServings(recipe: FilterableRecipe): number {
 	return recipe.servings ?? 0;
+}
+
+/** Creation time in milliseconds; recipes without one sort as oldest. */
+export function getRecipeCreated(recipe: FilterableRecipe): number {
+	return recipe.createdAtMs ?? 0;
 }
 
 /** Keep recipes matching every active filter. Tags and ingredients use AND logic. */
@@ -97,6 +104,11 @@ export function sortRecipes<T extends FilterableRecipe>(
 				return (getRecipeTime(a) - getRecipeTime(b)) * direction;
 			case 'servings':
 				return (getRecipeServings(a) - getRecipeServings(b)) * direction;
+			case 'created':
+				return (
+					(getRecipeCreated(a) - getRecipeCreated(b)) * direction ||
+					a.title.localeCompare(b.title) * direction
+				);
 			default:
 				return a.title.localeCompare(b.title) * direction;
 		}

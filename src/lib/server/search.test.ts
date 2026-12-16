@@ -21,6 +21,7 @@ function recipe(title: string, overrides: Partial<RecipeEntry> = {}): RecipeEntr
 		image: null,
 		stepImages: {},
 		mtimeMs: 0,
+		createdAtMs: 0,
 		size: 0,
 		ingredientNames: ingredients,
 		cookwareNames: [],
