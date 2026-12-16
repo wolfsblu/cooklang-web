@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { RecipeEntry } from './index';
-import { readRecipeSource, RecipeConflictError, saveRecipeSource } from './write';
+import { deleteRecipe, readRecipeSource, RecipeConflictError, saveRecipeSource } from './write';
 
 let directory: string;
 let file: string;
@@ -69,5 +69,34 @@ describe('saveRecipeSource', () => {
 		).rejects.toBeInstanceOf(RecipeConflictError);
 
 		expect(await fs.readFile(file, 'utf8')).toBe('-- changed elsewhere\n');
+	});
+});
+
+describe('deleteRecipe', () => {
+	it('deletes the recipe, its cover and its step images but nothing else', async () => {
+		for (const name of [
+			'test.jpg',
+			'test.jpeg',
+			'test.png',
+			'test.webp',
+			'test.1.jpg',
+			'test.12.webp',
+			'test2.jpg',
+			'test.notes.txt',
+			'other.cook'
+		]) {
+			await fs.writeFile(path.join(directory, name), name);
+		}
+
+		expect(await deleteRecipe(entry())).toBe(true);
+
+		const remaining = await fs.readdir(directory);
+		expect(remaining.sort()).toEqual(['other.cook', 'test.notes.txt', 'test2.jpg']);
+	});
+
+	it('returns false when the recipe file is already gone', async () => {
+		await fs.unlink(file);
+
+		expect(await deleteRecipe(entry())).toBe(false);
 	});
 });

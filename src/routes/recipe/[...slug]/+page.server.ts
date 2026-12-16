@@ -1,8 +1,14 @@
-import { error, fail } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { getEntry, invalidateRecipe } from '#lib/server/recipes/index.js';
-import { clampScale, getRecipeDisplay } from '#lib/server/recipes/parse.js';
+import {
+	clampScale,
+	getRecipeDisplay,
+	invalidateRecipeDisplay
+} from '#lib/server/recipes/parse.js';
+import { deleteRecipe } from '#lib/server/recipes/write.js';
 import { imageRef } from '#lib/server/images.js';
+import { removeRecipeFromPlan } from '#lib/server/meal-plan/store.js';
 import {
 	detectImageType,
 	isHeif,
@@ -10,7 +16,7 @@ import {
 	removeRecipeImage,
 	writeRecipeImage
 } from '#lib/server/recipes/image.js';
-import { readSelections } from '#lib/server/shopping/store.js';
+import { readSelections, removeSelection } from '#lib/server/shopping/store.js';
 
 export const load: PageServerLoad = async ({ params, url }) => {
 	// The slug is looked up in the index rather than joined onto a path. Nothing
@@ -68,7 +74,53 @@ function imageWriteFailure(err: unknown) {
 	return fail(500, { message: 'The image could not be saved. Please try again.' });
 }
 
+function recipeDeleteFailure(err: unknown) {
+	const code = (err as NodeJS.ErrnoException).code ?? '';
+
+	if (['EACCES', 'EPERM', 'EROFS'].includes(code)) {
+		return fail(500, {
+			message: 'The recipe directory is not writable. Check the mount and container permissions.'
+		});
+	}
+
+	console.error('Failed to delete a recipe:', err);
+	return fail(500, { message: 'The recipe could not be deleted. Please try again.' });
+}
+
 export const actions: Actions = {
+	/** Delete the recipe file and its images, then return to the recipe list. */
+	delete: async ({ params }) => {
+		const entry = await getEntry(params.slug);
+		if (!entry) return fail(404, { message: 'Recipe not found' });
+
+		let deleted: boolean;
+		try {
+			deleted = await deleteRecipe(entry);
+		} catch (err) {
+			return recipeDeleteFailure(err);
+		}
+
+		if (!deleted) return fail(404, { message: 'Recipe file not found' });
+
+		// Keep the shopping list and meal plan from pointing at a recipe that
+		// no longer exists. The meal plan validates slugs against the index, so
+		// clean it before invalidating the index. Deletion succeeded even if one
+		// of these best-effort cleanups fails.
+		await Promise.all([
+			removeSelection(entry.slug).catch((err) =>
+				console.error('Failed to remove a deleted recipe from the shopping list:', err)
+			),
+			removeRecipeFromPlan(entry.slug).catch((err) =>
+				console.error('Failed to remove a deleted recipe from the meal plan:', err)
+			)
+		]);
+
+		invalidateRecipe(entry.relPath);
+		invalidateRecipeDisplay(entry.slug);
+
+		throw redirect(303, '/');
+	},
+
 	/** Replace or add the cover image beside the recipe file. */
 	updateImage: async ({ request, params }) => {
 		const entry = await getEntry(params.slug);
