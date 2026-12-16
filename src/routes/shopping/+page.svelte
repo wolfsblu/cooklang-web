@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ShoppingCartIcon, TerminalIcon, TriangleAlertIcon } from '@lucide/svelte';
 	import type { PageProps } from './$types';
+	import AddCustomItemForm from '#lib/components/shopping/AddCustomItemForm.svelte';
 	import SelectedRecipesList from '#lib/components/shopping/SelectedRecipesList.svelte';
 	import ShoppingListDisplay from '#lib/components/shopping/ShoppingListDisplay.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -28,15 +29,23 @@
 	<div
 		class="border-border bg-surface flex min-h-0 flex-1 flex-col overflow-hidden border border-t-0 md:border-l-0"
 	>
-		{#if data.selections.length === 0}
+		{#if data.selections.length === 0 && data.customItems.length === 0}
 			<div class="min-h-0 flex-1 overflow-y-auto">
 				<EmptyState
 					icon={ShoppingCartIcon}
 					title="Your shopping list is empty"
-					description="Open a recipe and add it to build a combined list, with quantities merged across recipes and anything in your pantry subtracted."
+					description="Open a recipe and add it to build a combined list, with quantities merged across recipes and anything in your pantry subtracted. You can also add custom items."
 				>
 					{#snippet actions()}
-						<Button href="/">Browse recipes</Button>
+						<div class="flex w-full max-w-lg flex-col gap-3">
+							<AddCustomItemForm suggestions={data.itemSuggestions} />
+							<div class="text-fg-subtle flex items-center gap-3 text-xs">
+								<span class="bg-border h-px flex-1" aria-hidden="true"></span>
+								<span>or</span>
+								<span class="bg-border h-px flex-1" aria-hidden="true"></span>
+							</div>
+							<Button href="/" variant="outline" block>Browse recipes</Button>
+						</div>
 					{/snippet}
 				</EmptyState>
 			</div>
@@ -101,7 +110,11 @@
 				</aside>
 
 				<div class="order-1 min-h-0 lg:order-2">
-					<ShoppingListDisplay shoppingList={data.list} aisleCategories={data.aisleCategories} />
+					<ShoppingListDisplay
+						shoppingList={data.list}
+						aisleCategories={data.aisleCategories}
+						itemSuggestions={data.itemSuggestions}
+					/>
 				</div>
 			</div>
 		{/if}

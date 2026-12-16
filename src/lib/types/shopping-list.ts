@@ -15,13 +15,31 @@
  */
 export const UNCATEGORIZED = 'other';
 
-/** A single ingredient line. */
+/** A single item on the list, from a recipe or added by hand. */
 export interface ShoppingListItem {
-	/** Lowercase name as the CLI emits it; used as a key. */
+	/** Stable identity used for keys and ticked state. */
+	id: string;
+	/** Lowercase ingredient name as the CLI emits it, or the custom item's name. */
 	name: string;
 	displayName: string;
 	/** Formatted amount, e.g. "250 g" or "2 cups and 1 tsp". Null when unquantified. */
 	quantity: string | null;
+	/** Set for hand-added items, which can be removed from the list. */
+	customId?: string;
+}
+
+/** A free-form item added directly to the shopping list. */
+export interface CustomShoppingItem {
+	id: string;
+	name: string;
+	quantity: string | null;
+}
+
+/** An autocomplete option for the custom-item name field. */
+export interface ShoppingItemSuggestion {
+	name: string;
+	/** Aisle category the item will land in, or "other". */
+	category: string;
 }
 
 /** A shop aisle, e.g. "fruit and veg". */

@@ -28,7 +28,7 @@
 	{/if}
 
 	{#if actions}
-		<div class="mt-2 flex flex-wrap items-center justify-center gap-2">
+		<div class="mt-2 flex w-full flex-wrap items-center justify-center gap-2">
 			{@render actions()}
 		</div>
 	{/if}

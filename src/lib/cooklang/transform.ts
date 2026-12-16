@@ -102,6 +102,7 @@ export function transformShoppingList(
 ): ShoppingListDisplay {
 	const categories: ShoppingListCategory[] = cliOutput.map((category) => {
 		const items: ShoppingListItem[] = category.items.map((item) => ({
+			id: item.name,
 			name: item.name,
 			displayName: capitalize(item.name),
 			quantity: formatQuantities(item.quantity)
